@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgBadge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6ce5ff"/>
+      <stop offset="48%" stop-color="#0ca4eb"/>
+      <stop offset="52%" stop-color="#0073be"/>
+      <stop offset="100%" stop-color="#3cd6ff"/>
+    </linearGradient>
+    <linearGradient id="badgeGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="globeSea" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#9cf6ff"/>
+      <stop offset="50%" stop-color="#00a8e8"/>
+      <stop offset="100%" stop-color="#005288"/>
+    </radialGradient>
+    <linearGradient id="globeLand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b8ff47"/>
+      <stop offset="60%" stop-color="#5ec200"/>
+      <stop offset="100%" stop-color="#2c7d00"/>
+    </linearGradient>
+    <radialGradient id="pawnBody" cx="36%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#b8fbff"/>
+      <stop offset="42%" stop-color="#19c3ff"/>
+      <stop offset="82%" stop-color="#006bb3"/>
+      <stop offset="100%" stop-color="#004477"/>
+    </radialGradient>
+    <linearGradient id="clipGlass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#daf6ff" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#9ee5ff" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="clipRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ef2ff"/>
+      <stop offset="100%" stop-color="#006aa8"/>
+    </linearGradient>
+    <linearGradient id="waterWave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ccf9ff" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#2ad1ff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#0077c2" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dcff70"/>
+      <stop offset="52%" stop-color="#78d400"/>
+      <stop offset="100%" stop-color="#297a00"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base cristalina redondeada -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bgBadge)" stroke="#ffffff" stroke-width="3"/>
+  <path d="M18 10 H110 A18 18 0 0 1 120 26 V56 Q64 72 8 56 V26 A18 18 0 0 1 18 10 Z" fill="url(#badgeGloss)"/>
+
+  <!-- Globo terraqueo Frutiger Aero arriba a la derecha -->
+  <g transform="translate(86, 36)">
+    <circle cx="0" cy="0" r="22" fill="url(#globeSea)" stroke="#e6fcff" stroke-width="1.5"/>
+    <path d="M-10 -14 Q-2 -16 4 -9 Q10 -4 6 4 Q2 12 -5 15 Q-11 9 -8 1 Q-14 -5 -10 -14 Z" fill="url(#globeLand)"/>
+    <path d="M9 -10 Q16 -6 15 3 Q11 10 7 7 Q8 0 9 -10 Z" fill="url(#globeLand)"/>
+    <ellipse cx="-6" cy="-9" rx="11" ry="6" transform="rotate(-18 -6 -9)" fill="#ffffff" fill-opacity="0.55"/>
+    <ellipse cx="0" cy="1" rx="28" ry="8" transform="rotate(-26)" fill="none" stroke="#c8fbff" stroke-width="2.4" stroke-opacity="0.85"/>
+  </g>
+
+  <!-- Muneco clasico Frutiger Aero liso sin rostro -->
+  <g transform="translate(46, 62)">
+    <path d="M-26 32 C-26 9 -14 -2 0 -2 C14 -2 26 9 26 32 C26 39 15 43 0 43 C-15 43 -26 39 -26 32 Z" fill="url(#pawnBody)" stroke="#003f6b" stroke-width="2"/>
+    <ellipse cx="-6" cy="14" rx="12" ry="9" transform="rotate(-18 -6 14)" fill="#ffffff" fill-opacity="0.58"/>
+    <circle cx="0" cy="-18" r="17.5" fill="url(#pawnBody)" stroke="#003f6b" stroke-width="2"/>
+    <ellipse cx="-5" cy="-24" rx="9.5" ry="6" transform="rotate(-22 -5 -24)" fill="#ffffff" fill-opacity="0.78"/>
+    <ellipse cx="5" cy="-10" rx="7" ry="3" fill="#8cf6ff" fill-opacity="0.45"/>
+  </g>
+
+  <!-- Portapapeles cristalino de encuestas -->
+  <g transform="translate(80, 76) rotate(9)">
+    <rect x="-22" y="-26" width="44" height="52" rx="7" fill="url(#clipGlass)" stroke="url(#clipRim)" stroke-width="2.5"/>
+    <rect x="-10" y="-31" width="20" height="9" rx="3.5" fill="#0088cc" stroke="#ffffff" stroke-width="1.5"/>
+    <!-- Filas de encuesta -->
+    <rect x="-15" y="-14" width="9" height="9" rx="2" fill="#e6fbff" stroke="#0077b6" stroke-width="1.6"/>
+    <path d="M-13.5 -9.5 L-10.5 -6.5 L-4.5 -14.5" fill="none" stroke="#5ec400" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="-2" y="-11" width="17" height="4" rx="2" fill="#5cc8f2"/>
+
+    <rect x="-15" y="-1" width="9" height="9" rx="2" fill="#e6fbff" stroke="#0077b6" stroke-width="1.6"/>
+    <rect x="-2" y="1.5" width="15" height="4" rx="2" fill="#8ad8f7"/>
+
+    <rect x="-15" y="12" width="9" height="9" rx="2" fill="#e6fbff" stroke="#0077b6" stroke-width="1.6"/>
+    <rect x="-2" y="14.5" width="13" height="4" rx="2" fill="#8ad8f7"/>
+  </g>
+
+  <!-- Onda de agua cristalina y burbujas en la base -->
+  <path d="M12 88 Q36 108 68 98 Q96 90 116 100 Q108 118 88 119 H38 Q16 118 12 88 Z" fill="url(#waterWave)"/>
+  <path d="M16 92 Q42 108 72 99 Q95 93 112 101" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.85" stroke-linecap="round"/>
+
+  <!-- Hojas verdes brillantes estilo eco-aero -->
+  <g transform="translate(29, 98) rotate(-18)">
+    <path d="M0 0 C-12 -14 -8 -28 4 -30 C14 -20 12 -6 0 0 Z" fill="url(#leafGrad)" stroke="#ffffff" stroke-width="1.4"/>
+    <path d="M0 0 L2 -25" stroke="#eaffb0" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(33, 102) rotate(28)">
+    <path d="M0 0 C-9 -10 -6 -21 3 -22 C11 -15 9 -4 0 0 Z" fill="url(#leafGrad)" stroke="#ffffff" stroke-width="1.3"/>
+  </g>
+
+  <!-- Burbujas brillantes -->
+  <circle cx="98" cy="92" r="5.5" fill="#ffffff" fill-opacity="0.55" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="96.5" cy="90.5" r="1.8" fill="#ffffff"/>
+  <circle cx="108" cy="82" r="3.5" fill="#ffffff" fill-opacity="0.5" stroke="#ffffff" stroke-width="1"/>
+  <circle cx="22" cy="76" r="4" fill="#ffffff" fill-opacity="0.5" stroke="#ffffff" stroke-width="1"/>
+</svg>

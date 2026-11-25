@@ -13,6 +13,18 @@ class GestionEncuesta(ABC):
         pass
 
     @abstractmethod
+    def renombrar(self, nuevo_titulo):
+        pass
+
+    @abstractmethod
+    def modificar_pregunta(self, indice, nueva_pregunta):
+        pass
+
+    @abstractmethod
+    def eliminar_pregunta(self, indice):
+        pass
+
+    @abstractmethod
     def publicar(self):
         pass
 
@@ -37,6 +49,15 @@ class EncuestaReal(GestionEncuesta):
 
     def agregar_pregunta(self, pregunta, seccion=None):
         self._encuesta.agregar_pregunta(pregunta, seccion)
+
+    def renombrar(self, nuevo_titulo):
+        self._encuesta.renombrar(nuevo_titulo)
+
+    def modificar_pregunta(self, indice, nueva_pregunta):
+        self._encuesta.modificar_pregunta(indice, nueva_pregunta)
+
+    def eliminar_pregunta(self, indice):
+        self._encuesta.eliminar_pregunta(indice)
 
     def publicar(self):
         return self._plataforma.publicar(self._encuesta)
@@ -78,6 +99,18 @@ class EncuestaProxy(GestionEncuesta):
     def agregar_pregunta(self, pregunta, seccion=None):
         self.verificar_acceso("modificar")
         self._real.agregar_pregunta(pregunta, seccion)
+
+    def renombrar(self, nuevo_titulo):
+        self.verificar_acceso("modificar")
+        self._real.renombrar(nuevo_titulo)
+
+    def modificar_pregunta(self, indice, nueva_pregunta):
+        self.verificar_acceso("modificar")
+        self._real.modificar_pregunta(indice, nueva_pregunta)
+
+    def eliminar_pregunta(self, indice):
+        self.verificar_acceso("modificar")
+        self._real.eliminar_pregunta(indice)
 
     def publicar(self):
         self.verificar_acceso("publicar")
