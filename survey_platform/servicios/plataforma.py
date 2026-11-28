@@ -61,8 +61,11 @@ class Plataforma:
     def respuestas_de(self, encuesta):
         return self._respuestas.get(encuesta.id, [])
 
-    def analizar(self, encuesta):
+    def analizar(self, encuesta, estrategia=None):
+        # Patron Strategy: si se elige una estrategia, el reporte la usa para analizar
         reporte = encuesta.reporte or ReporteGeneral()
+        if estrategia is not None:
+            reporte.estrategia = estrategia
         return reporte.generar(encuesta, self.respuestas_de(encuesta))
 
     def exportar_reporte(self, encuesta, exportador):
