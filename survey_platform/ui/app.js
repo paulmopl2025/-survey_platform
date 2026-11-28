@@ -1244,6 +1244,19 @@ function alCambiarEncuestaResultados() {
     }
 }
 
+// Patron Strategy: estrategia de analisis elegida en el selector de Resultados
+function estrategiaSeleccionada() {
+    const select = document.getElementById("select-estrategia-analisis");
+    return select ? select.value : "estadistica";
+}
+
+// Al cambiar de estrategia se vuelve a analizar si ya habia un reporte abierto
+function alCambiarEstrategia() {
+    if (encuestaResultadosActiva) {
+        cargarResultados();
+    }
+}
+
 async function cargarResultados() {
     const encuestaId = document.getElementById("select-encuesta-resultados").value;
     if (!encuestaId) {
@@ -1252,7 +1265,7 @@ async function cargarResultados() {
         return;
     }
 
-    const res = await window.pywebview.api.analizar_encuesta(encuestaId);
+    const res = await window.pywebview.api.analizar_encuesta(encuestaId, estrategiaSeleccionada());
     aplicarEstado(res.estado, false);
     if (!res.ok) {
         limpiarPanelesResultados();
@@ -1297,8 +1310,19 @@ function renderizarReporteVisual(datos) {
                     .join("");
             } else if (p.analisis === "escala") {
                 const est = p.estadisticas;
+                const resultado = p.resultado_estrategia;
                 if (est.media === null) {
                     cuerpo = '<p style="font-size: 12.5px; color: var(--text-muted);">Sin respuestas registradas.</p>';
+                } else if (resultado && resultado.tipo === "distribucion") {
+                    cuerpo = resultado.frecuencias
+                        .map((f) => `
+                        <div class="bar-row">
+                            <span>${f.valor}</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: ${f.porcentaje}%;"></div></div>
+                            <span style="text-align: right; font-weight: 800; color: var(--aqua-deep);">${f.cantidad} (${f.porcentaje}%)</span>
+                        </div>
+                    `)
+                        .join("");
                 } else {
                     cuerpo = `
                         <div class="stats-strip">
@@ -1348,7 +1372,7 @@ async function exportarResultados(formato) {
 
     // Si aun no habia cargado el reporte visual de esta encuesta, lo sincroniza primero
     if (encuestaResultadosActiva !== encuestaId) {
-        const resAna = await window.pywebview.api.analizar_encuesta(encuestaId);
+        const resAna = await window.pywebview.api.analizar_encuesta(encuestaId, estrategiaSeleccionada());
         if (!resAna.ok) {
             aplicarEstado(resAna.estado, false);
             limpiarPanelesResultados();

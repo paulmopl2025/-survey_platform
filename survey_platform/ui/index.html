@@ -172,9 +172,13 @@
                     <!-- Vista 4: Resultados y exportacion -->
                     <section id="vista-resultados" class="view-section">
                         <div class="glass-card toolbar-card">
-                            <div class="card-gloss-title">Selección de encuesta publicada (Proxy + Adapter)</div>
+                            <div class="card-gloss-title">Selección de encuesta publicada (Proxy + Strategy + Adapter)</div>
                             <div class="toolbar-row">
                                 <select id="select-encuesta-resultados" class="aero-input" onchange="alCambiarEncuestaResultados()"></select>
+                                <select id="select-estrategia-analisis" class="aero-input" title="Estrategia de análisis (Strategy)" onchange="alCambiarEstrategia()">
+                                    <option value="estadistica">Resumen estadístico</option>
+                                    <option value="distribucion">Distribución 1 a 5</option>
+                                </select>
                                 <button class="gel-btn primary" onclick="cargarResultados()">Analizar resultados</button>
                                 <button class="gel-btn aqua" onclick="exportarResultados('csv')">Exportar CSV</button>
                                 <button class="gel-btn aqua" onclick="exportarResultados('json')">Exportar JSON</button>

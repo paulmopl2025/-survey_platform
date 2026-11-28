@@ -12,6 +12,7 @@ from modelos.encuesta import (
     PRIVACIDAD_NOMBRE,
 )
 from modelos.reporte import ReporteGeneral
+from patrones.analisis_strategy import ESTRATEGIAS_ANALISIS, EstrategiaEstadistica
 from patrones.encuesta_builder import EncuestaBuilder
 from patrones.encuesta_proxy import EncuestaProxy
 from patrones.exportador_adapter import ExportadorCSV, ExportadorJSON
@@ -707,7 +708,7 @@ class ApiEncuestas:
             "estado": self._estado_actual(),
         }
 
-    def analizar_encuesta(self, encuesta_id):
+    def analizar_encuesta(self, encuesta_id, estrategia="estadistica"):
         encuesta = self._buscar_encuesta(encuesta_id)
         if encuesta is None:
             return {
@@ -715,9 +716,12 @@ class ApiEncuestas:
                 "mensaje": "No se encontró la encuesta seleccionada.",
                 "estado": self._estado_actual(),
             }
+        # Patron Strategy: se instancia la estrategia elegida en el selector de Resultados
+        clase_estrategia = ESTRATEGIAS_ANALISIS.get(estrategia, EstrategiaEstadistica)
+        estrategia_obj = clase_estrategia()
         proxy = self._obtener_proxy(encuesta)
         try:
-            texto_reporte = proxy.analizar()
+            texto_reporte = proxy.analizar(estrategia_obj)
         except PermissionError as error:
             self._registrar_evento("Proxy", "Acceso denegado: {}".format(error), "error")
             return {
@@ -726,8 +730,14 @@ class ApiEncuestas:
                 "estado": self._estado_actual(),
             }
 
-        reporte = encuesta.reporte or ReporteGeneral()
+        reporte = encuesta.reporte or ReporteGeneral(estrategia_obj)
+        reporte.estrategia = estrategia_obj
         datos = reporte.construir_datos(encuesta, self._plataforma.respuestas_de(encuesta))
+        self._registrar_evento(
+            "Strategy",
+            "{} aplicada sobre '{}'.".format(type(estrategia_obj).__name__, encuesta.titulo),
+            "ok",
+        )
         return {
             "ok": True,
             "datos": datos,

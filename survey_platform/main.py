@@ -4,6 +4,7 @@ from modelos.encuesta import (
     PRIVACIDAD_ELIGE,
     PRIVACIDAD_NOMBRE,
 )
+from patrones.analisis_strategy import EstrategiaDistribucion, EstrategiaEstadistica
 from patrones.encuesta_builder import EncuestaBuilder
 from patrones.encuesta_proxy import EncuestaProxy
 from patrones.exportador_adapter import ExportadorCSV, ExportadorJSON
@@ -30,6 +31,11 @@ class MenuConsola:
             "2": ("Opción múltiple", CreadorOpcionMultiple(), True),
             "3": ("Escala 1-5", CreadorEscala(), False),
             "4": ("Texto libre", CreadorTextoLibre(), False),
+        }
+        # Estrategias de analisis disponibles para el patron Strategy
+        self.estrategias = {
+            "1": EstrategiaEstadistica,
+            "2": EstrategiaDistribucion,
         }
         # Mapeo de exportadores disponibles para el patron Adapter
         self.exportadores = {
@@ -371,15 +377,32 @@ class MenuConsola:
         encuesta = self.elegir_encuesta(ESTADO_PUBLICADA)
         if encuesta is None:
             return
+        estrategia = self.elegir_estrategia()
+        if estrategia is None:
+            return
         proxy = self.obtener_proxy(encuesta)
         try:
-            reporte = proxy.analizar()
+            reporte = proxy.analizar(estrategia)
         except PermissionError as error:
             print("[Proxy] Acceso denegado: {}".format(error))
             return
-        print()
+        print("\n[Strategy] {} aplicada sobre '{}'.".format(
+            type(estrategia).__name__, encuesta.titulo))
         print(reporte)
         self._exportar_resultados(encuesta, proxy)
+
+    def elegir_estrategia(self):
+        # Patron Strategy: el usuario elige en tiempo de ejecucion como analizar los resultados
+        while True:
+            print("Elige estrategia de análisis (Enter para volver al menú):")
+            for clave, clase in self.estrategias.items():
+                print("  {}. {}".format(clave, clase.nombre))
+            opcion = input("Elige: ").strip()
+            if not opcion:
+                return None
+            if opcion in self.estrategias:
+                return self.estrategias[opcion]()
+            print("  Opción no válida.")
 
     def _exportar_resultados(self, encuesta, proxy):
         # Ofrece exportar el reporte en formato CSV o JSON mediante Adapter
