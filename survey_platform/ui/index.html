@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aero Survey</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Atmósfera luminosa y burbujas Frutiger Aero -->
+    <div class="aero-sky-glow" aria-hidden="true"></div>
+    <div class="aqua-bubbles" aria-hidden="true">
+        <div class="bubble b1"></div>
+        <div class="bubble b2"></div>
+        <div class="bubble b3"></div>
+        <div class="bubble b4"></div>
+        <div class="bubble b5"></div>
+        <div class="bubble b6"></div>
+        <div class="bubble b7"></div>
+        <div class="bubble b8"></div>
+    </div>
+
+    <!-- Marco flotante de dos paneles cristalinos -->
+    <div class="shell-frame">
+        <!-- Panel izquierdo de navegacion -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-orb-wrap">
+                    <img src="assets/logo.svg" alt="Aero Survey Logo" class="brand-logo">
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">Aero Survey</span>
+                    <span class="brand-sub">Plataforma de encuestas</span>
+                </div>
+            </div>
+
+            <nav class="nav-list">
+                <button class="nav-btn active" data-vista="crear" onclick="cambiarVista('crear')">
+                    <span class="nav-btn-left">
+                        <span class="nav-orb orb-lime">+</span>
+                        <span>Nueva encuesta</span>
+                    </span>
+                </button>
+                <button class="nav-btn" data-vista="encuestas" onclick="cambiarVista('encuestas')">
+                    <span class="nav-btn-left">
+                        <span class="nav-orb orb-cyan">&#9776;</span>
+                        <span>Encuestas</span>
+                    </span>
+                    <span class="nav-count" id="badge-encuestas">0</span>
+                </button>
+                <button class="nav-btn" data-vista="responder" onclick="cambiarVista('responder')">
+                    <span class="nav-btn-left">
+                        <span class="nav-orb orb-amber">&#9998;</span>
+                        <span>Responder</span>
+                    </span>
+                </button>
+                <button class="nav-btn" data-vista="resultados" onclick="cambiarVista('resultados')">
+                    <span class="nav-btn-left">
+                        <span class="nav-orb orb-emerald">&#9636;</span>
+                        <span>Resultados</span>
+                    </span>
+                </button>
+            </nav>
+
+            <!-- Panel de usuario activo con muneco 3D Frutiger Aero -->
+            <div class="user-panel">
+                <div class="user-card-top">
+                    <div class="user-avatar-slot" id="usuario-avatar-svg"></div>
+                    <div class="user-meta">
+                        <span class="user-label">Usuario activo</span>
+                        <span class="user-badge" id="usuario-actual-badge">Admin</span>
+                    </div>
+                </div>
+                <div class="user-switch-row">
+                    <input type="text" id="input-nuevo-usuario" class="aero-input compact" placeholder="Cambiar usuario...">
+                    <button class="gel-btn secondary compact" onclick="cambiarUsuario()">Cambiar</button>
+                </div>
+                <div id="alerta-usuario" class="aero-alert compact-alert"></div>
+            </div>
+        </aside>
+
+        <!-- Panel derecho principal -->
+        <main class="content-shell">
+            <!-- Barra superior interna con controles de zoom del contenido -->
+            <div class="workspace-topbar">
+                <div class="topbar-section-info">
+                    <h2 id="topbar-titulo">Nueva encuesta</h2>
+                    <span id="topbar-subtitulo">Construcción paso a paso en estado Borrador</span>
+                </div>
+                <div class="zoom-capsule" title="Ajustar zoom del contenido interno (Ctrl - / Ctrl +)">
+                    <span class="zoom-label">Vista</span>
+                    <button class="zoom-btn" onclick="ajustarZoom(-10)">&#8722;</button>
+                    <button class="zoom-readout" id="zoom-valor" onclick="restablecerZoom()">100%</button>
+                    <button class="zoom-btn" onclick="ajustarZoom(10)">+</button>
+                </div>
+            </div>
+
+            <!-- Contenedor con scroll y zoom interno independiente del marco -->
+            <div class="content-scroll" id="contenedor-scroll">
+                <div id="contenido-zoom">
+                    <!-- Vista 1: Nueva encuesta -->
+                    <section id="vista-crear" class="view-section active">
+                        <div class="glass-card form-card">
+                            <div class="card-gloss-title">Configuración inicial de la encuesta (Builder)</div>
+
+                            <div class="field-group">
+                                <label for="crear-titulo">Título de la encuesta *</label>
+                                <input type="text" id="crear-titulo" class="aero-input" placeholder="Ej. Hábitos de estudio">
+                            </div>
+
+                            <div class="field-group">
+                                <label for="crear-descripcion">Descripción (opcional)</label>
+                                <textarea id="crear-descripcion" class="aero-input aero-textarea" rows="3" placeholder="Describe brevemente el propósito de esta encuesta"></textarea>
+                            </div>
+
+                            <div class="field-group">
+                                <label>Privacidad de respuestas</label>
+                                <div class="choice-row">
+                                    <div class="aero-option-pill selected" data-radio-group="crear-privacidad" data-value="participante_elige" onclick="seleccionarPrivacidadCrear('participante_elige')">
+                                        <span class="aero-radio-dot"></span>
+                                        <span>El participante elige (anónima o con nombre)</span>
+                                    </div>
+                                    <div class="aero-option-pill" data-radio-group="crear-privacidad" data-value="nombre_obligatorio" onclick="seleccionarPrivacidadCrear('nombre_obligatorio')">
+                                        <span class="aero-radio-dot"></span>
+                                        <span>Nombre visible obligatorio</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="actions-bar">
+                                <button class="gel-btn primary" onclick="crearEncuesta()">Crear borrador</button>
+                                <button class="gel-btn secondary" onclick="limpiarFormularioCrear()">Limpiar campos</button>
+                            </div>
+
+                            <div id="alerta-crear" class="aero-alert"></div>
+                        </div>
+                    </section>
+
+                    <!-- Vista 2: Gestionar encuestas -->
+                    <section id="vista-encuestas" class="view-section">
+                        <div class="split-layout">
+                            <div class="list-column">
+                                <div class="list-header-row">
+                                    <span class="column-title">Encuestas en el sistema</span>
+                                </div>
+                                <div id="lista-encuestas" class="survey-list"></div>
+                            </div>
+
+                            <div class="detail-column" id="detalle-encuesta-contenedor">
+                                <div class="empty-state">
+                                    Selecciona una encuesta de la lista para gestionar sus secciones, preguntas o publicarla.
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Vista 3: Responder encuesta -->
+                    <section id="vista-responder" class="view-section">
+                        <div class="glass-card">
+                            <div class="card-gloss-title">Acceso por enlace único (Token)</div>
+                            <div class="token-row">
+                                <input type="text" id="input-token-buscar" class="aero-input" placeholder="Pega o escribe el token de 8 caracteres">
+                                <button class="gel-btn primary" onclick="cargarEncuestaPorToken()">Abrir encuesta</button>
+                            </div>
+                            <div id="tokens-rapidos" class="quick-tokens"></div>
+                            <div id="alerta-responder-busqueda" class="aero-alert"></div>
+                        </div>
+
+                        <div id="formulario-responder-contenedor"></div>
+                    </section>
+
+                    <!-- Vista 4: Resultados y exportacion -->
+                    <section id="vista-resultados" class="view-section">
+                        <div class="glass-card toolbar-card">
+                            <div class="card-gloss-title">Selección de encuesta publicada (Proxy + Adapter)</div>
+                            <div class="toolbar-row">
+                                <select id="select-encuesta-resultados" class="aero-input" onchange="alCambiarEncuestaResultados()"></select>
+                                <button class="gel-btn primary" onclick="cargarResultados()">Analizar resultados</button>
+                                <button class="gel-btn aqua" onclick="exportarResultados('csv')">Exportar CSV</button>
+                                <button class="gel-btn aqua" onclick="exportarResultados('json')">Exportar JSON</button>
+                            </div>
+                            <div id="alerta-resultados" class="aero-alert"></div>
+                        </div>
+
+                        <div id="panel-resultados-visual"></div>
+
+                        <!-- Barra inferior centrada de exportacion cuando hay reporte abierto -->
+                        <div id="barra-exportar-inferior" class="bottom-export-bar hidden">
+                            <button class="gel-btn aqua" onclick="exportarResultados('csv')">Exportar CSV</button>
+                            <button class="gel-btn primary" onclick="exportarResultados('json')">Exportar JSON</button>
+                        </div>
+
+                        <!-- Escenario animado para 1 o 2 formatos exportados lado a lado -->
+                        <div id="contenedor-exportaciones" class="exports-stage hidden"></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Consola cristalina compacta de actividad de patrones -->
+            <div class="pattern-dock">
+                <div class="dock-header">
+                    <span class="dock-title">Actividad de patrones de diseño</span>
+                    <button class="dock-toggle" id="btn-toggle-dock" onclick="alternarDock()">Ocultar</button>
+                </div>
+                <div class="dock-feed" id="pattern-feed">
+                    <div class="dock-empty">Cada acción ejecutada mostrará aquí el patrón creacional o estructural aplicado.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

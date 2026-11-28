@@ -71,6 +71,45 @@ class Encuesta:
         else:
             self.elementos.append(pregunta)
 
+    def renombrar(self, nuevo_titulo):
+        # Cambia el titulo de una encuesta mientras permanece en estado Borrador
+        if self.estado != ESTADO_BORRADOR:
+            raise ValueError("Solo se puede cambiar el nombre de una encuesta en Borrador.")
+        if not nuevo_titulo or not nuevo_titulo.strip():
+            raise ValueError("La encuesta necesita un título.")
+        self.titulo = nuevo_titulo.strip()
+
+    def _operar_pregunta_en(self, elementos, indice_objetivo, contador, nueva_pregunta=None, eliminar=False):
+        for pos, elemento in enumerate(elementos):
+            if isinstance(elemento, Seccion):
+                if self._operar_pregunta_en(
+                    elemento.elementos, indice_objetivo, contador, nueva_pregunta, eliminar
+                ):
+                    return True
+            else:
+                if contador[0] == indice_objetivo:
+                    if eliminar:
+                        elementos.pop(pos)
+                    else:
+                        elementos[pos] = nueva_pregunta
+                    return True
+                contador[0] += 1
+        return False
+
+    def modificar_pregunta(self, indice, nueva_pregunta):
+        # Reemplaza una pregunta existente conservando su posicion en el arbol
+        if self.estado != ESTADO_BORRADOR:
+            raise ValueError("Solo se pueden modificar preguntas en una encuesta en Borrador.")
+        if not self._operar_pregunta_en(self.elementos, indice, [0], nueva_pregunta=nueva_pregunta):
+            raise ValueError("No se encontró la pregunta indicada.")
+
+    def eliminar_pregunta(self, indice):
+        # Elimina una pregunta existente de la encuesta o de su seccion
+        if self.estado != ESTADO_BORRADOR:
+            raise ValueError("Solo se pueden eliminar preguntas en una encuesta en Borrador.")
+        if not self._operar_pregunta_en(self.elementos, indice, [0], eliminar=True):
+            raise ValueError("No se encontró la pregunta indicada.")
+
     def contar_preguntas(self):
         return sum(elemento.contar() for elemento in self.elementos)
 
