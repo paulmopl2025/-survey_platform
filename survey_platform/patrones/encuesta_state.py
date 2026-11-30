@@ -96,7 +96,7 @@ class EstadoCerrada(EstadoEncuesta):
     permite_duplicar_externo = True
 
     def verificar_edicion(self, accion="modificar"):
-        raise ValueError("La encuesta está cerrada y no se puede {}.".format(accion))
+        raise ValueError("No se puede {} una encuesta cerrada.".format(accion))
 
     def publicar(self, encuesta, generador_token):
         raise ValueError("La encuesta está cerrada; reábrela para recibir respuestas nuevamente.")

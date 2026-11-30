@@ -302,9 +302,16 @@ class MenuConsola:
         original = self.elegir_encuesta()
         if original is None:
             return
+        if not original.estado_actual.permite_duplicar_externo and original.creador != self.usuario_actual:
+            try:
+                self.obtener_proxy(original).verificar_acceso("duplicar en borrador")
+            except PermissionError as error:
+                print("[Proxy] Acceso denegado: {}".format(error))
+                return
         copia = self.plataforma.duplicar(original)
-        print("[Prototype] Copia creada: '{}' | ID {} (original: {}) | Estado: {}".format(
-            copia.titulo, copia.id, original.id, copia.estado))
+        copia.creador = self.usuario_actual
+        print("[Prototype] Copia creada: '{}' | ID {} (original: {}) | Creador: {} | Estado: {}".format(
+            copia.titulo, copia.id, original.id, copia.creador, copia.estado))
 
     def publicar_encuesta(self):
         encuesta = self.elegir_encuesta(ESTADO_BORRADOR)

@@ -55,7 +55,7 @@ Requiere **Python 3.8 o superior** y la librería **`pywebview`** para la interf
 
 ```bash
 git clone https://github.com/paulmopl2025/-survey_platform.git
-cd -survey_platform
+cd ./-survey_platform
 pip install pywebview
 python survey_platform/gui.py
 ```
