@@ -914,6 +914,12 @@ main.content-shell {
     background: linear-gradient(180deg, #f4ffd9 0%, #bcf55b 49%, #9be629 51%, #dcff9e 100%);
 }
 
+.pill.cerrada {
+    color: #5c1424;
+    border: 1px solid rgba(190, 56, 82, 0.48);
+    background: linear-gradient(180deg, #ffedf1 0%, #ffc2ce 49%, #f79fb1 51%, #ffd6df 100%);
+}
+
 .pill.obligatoria {
     color: #6e1a00;
     border: 1px solid rgba(215, 95, 25, 0.5);

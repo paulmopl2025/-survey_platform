@@ -155,7 +155,7 @@ class ApiEncuestas:
             if encuesta.privacidad == PRIVACIDAD_NOMBRE
             else "El participante elige"
         )
-        puede_duplicar = es_creador or encuesta.estado == ESTADO_PUBLICADA
+        puede_duplicar = es_creador or encuesta.estado_actual.permite_duplicar_externo
 
         return {
             "id": encuesta.id,
@@ -164,8 +164,10 @@ class ApiEncuestas:
             "privacidad": encuesta.privacidad,
             "privacidad_etiqueta": etiqueta_privacidad,
             "estado": encuesta.estado,
+            "permite_analizar": encuesta.estado_actual.permite_analizar,
+            "permite_responder": encuesta.estado_actual.permite_responder,
             "creador": encuesta.creador,
-            "token": encuesta.token if (es_creador or encuesta.estado == ESTADO_PUBLICADA) else None,
+            "token": encuesta.token if (es_creador or encuesta.estado_actual.permite_responder) else None,
             "total_preguntas": encuesta.contar_preguntas(),
             "total_secciones": len(encuesta.secciones),
             "total_respuestas": len(self._plataforma.respuestas_de(encuesta)),
@@ -641,20 +643,104 @@ class ApiEncuestas:
             }
 
         mensaje = "Encuesta '{}' publicada. Token único: {}".format(encuesta.titulo, token)
+        self._registrar_evento(
+            "State",
+            "Transición en '{}': EstadoBorrador -> EstadoPublicada.".format(encuesta.titulo),
+            "ok",
+        )
         self._registrar_evento("Singleton", mensaje, "ok")
         return {
             "ok": True,
-            "mensaje": "[Singleton] {}".format(mensaje),
+            "mensaje": "[State + Singleton] {}".format(mensaje),
             "token": token,
+            "estado": self._estado_actual(),
+        }
+
+    def cerrar_encuesta(self, encuesta_id):
+        encuesta = self._buscar_encuesta(encuesta_id)
+        if encuesta is None:
+            return {
+                "ok": False,
+                "mensaje": "No se encontró la encuesta seleccionada.",
+                "estado": self._estado_actual(),
+            }
+        try:
+            self._obtener_proxy(encuesta).cerrar()
+        except PermissionError as error:
+            self._registrar_evento("Proxy", "Acceso denegado: {}".format(error), "error")
+            return {
+                "ok": False,
+                "mensaje": "[Proxy] Acceso denegado: {}".format(error),
+                "estado": self._estado_actual(),
+            }
+        except ValueError as error:
+            return {
+                "ok": False,
+                "mensaje": "[State] {}".format(error),
+                "estado": self._estado_actual(),
+            }
+
+        mensaje = "Transición en '{}': EstadoPublicada -> EstadoCerrada.".format(encuesta.titulo)
+        self._registrar_evento("State", mensaje, "ok")
+        return {
+            "ok": True,
+            "mensaje": "[State] Encuesta '{}' cerrada. Ya no recibe más respuestas.".format(encuesta.titulo),
+            "estado": self._estado_actual(),
+        }
+
+    def reabrir_encuesta(self, encuesta_id):
+        encuesta = self._buscar_encuesta(encuesta_id)
+        if encuesta is None:
+            return {
+                "ok": False,
+                "mensaje": "No se encontró la encuesta seleccionada.",
+                "estado": self._estado_actual(),
+            }
+        try:
+            self._obtener_proxy(encuesta).reabrir()
+        except PermissionError as error:
+            self._registrar_evento("Proxy", "Acceso denegado: {}".format(error), "error")
+            return {
+                "ok": False,
+                "mensaje": "[Proxy] Acceso denegado: {}".format(error),
+                "estado": self._estado_actual(),
+            }
+        except ValueError as error:
+            return {
+                "ok": False,
+                "mensaje": "[State] {}".format(error),
+                "estado": self._estado_actual(),
+            }
+
+        mensaje = "Transición en '{}': EstadoCerrada -> EstadoPublicada.".format(encuesta.titulo)
+        self._registrar_evento("State", mensaje, "ok")
+        return {
+            "ok": True,
+            "mensaje": "[State] Encuesta '{}' reabierta. Vuelve a recibir respuestas con su token.".format(encuesta.titulo),
             "estado": self._estado_actual(),
         }
 
     def buscar_por_token(self, token):
         encuesta = self._plataforma.buscar_por_token(token or "")
-        if encuesta is None or encuesta.estado != ESTADO_PUBLICADA:
+        if encuesta is None:
             return {
                 "ok": False,
                 "mensaje": "No existe una encuesta publicada con ese token.",
+            }
+        try:
+            encuesta.verificar_puede_responder()
+        except ValueError as error:
+            self._registrar_evento(
+                "State",
+                "{} bloqueó responder '{}': {}".format(
+                    type(encuesta.estado_actual).__name__, encuesta.titulo, error
+                ),
+                "error",
+            )
+            return {
+                "ok": False,
+                "mensaje": "[State] {}".format(error),
+                "estado": self._estado_actual(),
             }
         return {
             "ok": True,
@@ -663,10 +749,19 @@ class ApiEncuestas:
 
     def enviar_respuesta(self, token, entradas, nombre="", anonimo=False):
         encuesta = self._plataforma.buscar_por_token(token or "")
-        if encuesta is None or encuesta.estado != ESTADO_PUBLICADA:
+        if encuesta is None:
             return {
                 "ok": False,
                 "mensaje": "No existe una encuesta publicada con ese token.",
+                "estado": self._estado_actual(),
+            }
+        try:
+            encuesta.verificar_puede_responder()
+        except ValueError as error:
+            self._registrar_evento("State", str(error), "error")
+            return {
+                "ok": False,
+                "mensaje": "[State] {}".format(error),
                 "estado": self._estado_actual(),
             }
 
@@ -745,7 +840,7 @@ class ApiEncuestas:
             "estado": self._estado_actual(),
         }
 
-    def exportar_reporte(self, encuesta_id, formato):
+    def exportar_reporte(self, encuesta_id, formato, estrategia="estadistica"):
         encuesta = self._buscar_encuesta(encuesta_id)
         if encuesta is None:
             return {
@@ -761,8 +856,11 @@ class ApiEncuestas:
                 "estado": self._estado_actual(),
             }
 
+        clase_estrategia = ESTRATEGIAS_ANALISIS.get(estrategia, EstrategiaEstadistica)
+        estrategia_obj = clase_estrategia()
+        reporte = ReporteGeneral(estrategia_obj)
         nombre_formato, clase_exportador = self._exportadores[clave]
-        exportador = clase_exportador(encuesta.reporte)
+        exportador = clase_exportador(reporte)
         try:
             contenido = self._obtener_proxy(encuesta).exportar_reporte(exportador)
         except PermissionError as error:
@@ -773,14 +871,16 @@ class ApiEncuestas:
                 "estado": self._estado_actual(),
             }
 
-        mensaje = "{} generó la salida en formato {}.".format(
-            type(exportador).__name__, nombre_formato
+        mensaje = "{} generó la salida {} ({}).".format(
+            type(exportador).__name__, nombre_formato, estrategia_obj.nombre
         )
         self._registrar_evento("Adapter", mensaje, "ok")
         return {
             "ok": True,
             "clave": clave,
             "formato": nombre_formato,
+            "estrategia": estrategia_obj.clave,
+            "estrategia_nombre": estrategia_obj.nombre,
             "contenido": contenido,
             "mensaje": "[Adapter] {}".format(mensaje),
             "estado": self._estado_actual(),

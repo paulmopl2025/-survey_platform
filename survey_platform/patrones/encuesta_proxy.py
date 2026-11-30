@@ -29,6 +29,14 @@ class GestionEncuesta(ABC):
         pass
 
     @abstractmethod
+    def cerrar(self):
+        pass
+
+    @abstractmethod
+    def reabrir(self):
+        pass
+
+    @abstractmethod
     def analizar(self, estrategia=None):
         pass
 
@@ -61,6 +69,12 @@ class EncuestaReal(GestionEncuesta):
 
     def publicar(self):
         return self._plataforma.publicar(self._encuesta)
+
+    def cerrar(self):
+        self._plataforma.cerrar(self._encuesta)
+
+    def reabrir(self):
+        self._plataforma.reabrir(self._encuesta)
 
     def analizar(self, estrategia=None):
         return self._plataforma.analizar(self._encuesta, estrategia)
@@ -115,6 +129,14 @@ class EncuestaProxy(GestionEncuesta):
     def publicar(self):
         self.verificar_acceso("publicar")
         return self._real.publicar()
+
+    def cerrar(self):
+        self.verificar_acceso("cerrar")
+        self._real.cerrar()
+
+    def reabrir(self):
+        self.verificar_acceso("reabrir")
+        self._real.reabrir()
 
     def analizar(self, estrategia=None):
         self.verificar_acceso("analizar los resultados de")

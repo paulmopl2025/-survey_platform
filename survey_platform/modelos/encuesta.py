@@ -1,28 +1,43 @@
 import copy
 import uuid
 
+from patrones.encuesta_state import (
+    ESTADO_BORRADOR,
+    ESTADO_CERRADA,
+    ESTADO_PUBLICADA,
+    EstadoBorrador,
+)
 from patrones.seccion_composite import Seccion
-
-ESTADO_BORRADOR = "Borrador"
-ESTADO_PUBLICADA = "Publicada"
 
 PRIVACIDAD_ELIGE = "participante_elige"
 PRIVACIDAD_NOMBRE = "nombre_obligatorio"
 
 
 class Encuesta:
-    # Representa una encuesta dentro de la plataforma e implementa Prototype
+    # Representa una encuesta dentro de la plataforma e implementa Prototype y contexto State
 
     def __init__(self):
         self.id = uuid.uuid4().hex[:8]
         self.titulo = ""
         self.descripcion = ""
         self.privacidad = PRIVACIDAD_ELIGE
-        self.estado = ESTADO_BORRADOR
+        self._estado = EstadoBorrador()
         self.creador = "Admin"
         self.elementos = []
         self.token = None
         self.reporte = None
+
+    @property
+    def estado_actual(self):
+        return self._estado
+
+    @property
+    def estado(self):
+        return self._estado.nombre
+
+    def cambiar_estado(self, nuevo_estado):
+        # Patron State actualiza el objeto de estado actual de la encuesta
+        self._estado = nuevo_estado
 
     @property
     def preguntas(self):
@@ -50,8 +65,7 @@ class Encuesta:
 
     def agregar_seccion(self, seccion, padre=None):
         # Incorpora una seccion principal o subseccion dentro del arbol Composite
-        if self.estado != ESTADO_BORRADOR:
-            raise ValueError("Solo se pueden agregar secciones a una encuesta en Borrador.")
+        self._estado.verificar_edicion("agregar secciones a")
         if not isinstance(seccion, Seccion):
             raise TypeError("Debe proporcionar una Seccion valida.")
         if padre is not None:
@@ -62,8 +76,7 @@ class Encuesta:
             self.elementos.append(seccion)
 
     def agregar_pregunta(self, pregunta, seccion=None):
-        if self.estado != ESTADO_BORRADOR:
-            raise ValueError("Solo se pueden agregar preguntas a una encuesta en Borrador.")
+        self._estado.verificar_edicion("agregar preguntas a")
         if seccion is not None:
             if not self._contiene_seccion(seccion):
                 raise ValueError("La sección no pertenece a esta encuesta.")
@@ -72,9 +85,8 @@ class Encuesta:
             self.elementos.append(pregunta)
 
     def renombrar(self, nuevo_titulo):
-        # Cambia el titulo de una encuesta mientras permanece en estado Borrador
-        if self.estado != ESTADO_BORRADOR:
-            raise ValueError("Solo se puede cambiar el nombre de una encuesta en Borrador.")
+        # Cambia el titulo de una encuesta mientras el estado actual lo permita
+        self._estado.verificar_edicion("cambiar el nombre de")
         if not nuevo_titulo or not nuevo_titulo.strip():
             raise ValueError("La encuesta necesita un título.")
         self.titulo = nuevo_titulo.strip()
@@ -98,17 +110,27 @@ class Encuesta:
 
     def modificar_pregunta(self, indice, nueva_pregunta):
         # Reemplaza una pregunta existente conservando su posicion en el arbol
-        if self.estado != ESTADO_BORRADOR:
-            raise ValueError("Solo se pueden modificar preguntas en una encuesta en Borrador.")
+        self._estado.verificar_edicion("modificar preguntas en")
         if not self._operar_pregunta_en(self.elementos, indice, [0], nueva_pregunta=nueva_pregunta):
             raise ValueError("No se encontró la pregunta indicada.")
 
     def eliminar_pregunta(self, indice):
         # Elimina una pregunta existente de la encuesta o de su seccion
-        if self.estado != ESTADO_BORRADOR:
-            raise ValueError("Solo se pueden eliminar preguntas en una encuesta en Borrador.")
+        self._estado.verificar_edicion("eliminar preguntas en")
         if not self._operar_pregunta_en(self.elementos, indice, [0], eliminar=True):
             raise ValueError("No se encontró la pregunta indicada.")
+
+    def publicar(self, generador_token):
+        return self._estado.publicar(self, generador_token)
+
+    def verificar_puede_responder(self):
+        return self._estado.verificar_respuesta(self)
+
+    def cerrar(self):
+        self._estado.cerrar(self)
+
+    def reabrir(self):
+        self._estado.reabrir(self)
 
     def contar_preguntas(self):
         return sum(elemento.contar() for elemento in self.elementos)
@@ -127,6 +149,6 @@ class Encuesta:
         copia = copy.deepcopy(self)
         copia.id = uuid.uuid4().hex[:8]
         copia.titulo = f"{self.titulo} (copia)"
-        copia.estado = ESTADO_BORRADOR
+        copia.cambiar_estado(EstadoBorrador())
         copia.token = None
         return copia

@@ -1,4 +1,4 @@
-from modelos.encuesta import ESTADO_PUBLICADA, PRIVACIDAD_NOMBRE
+from modelos.encuesta import PRIVACIDAD_NOMBRE
 from modelos.reporte import ReporteGeneral
 from modelos.respuesta import RespuestaEncuesta
 from patrones.token_generator import TokenGenerator
@@ -19,16 +19,16 @@ class Plataforma:
         return self.registrar(encuesta.clone())
 
     def publicar(self, encuesta):
-        if encuesta.estado == ESTADO_PUBLICADA:
-            raise ValueError("La encuesta ya está publicada.")
-        if not encuesta.titulo.strip():
-            raise ValueError("No se puede publicar una encuesta sin título.")
-        if not encuesta.preguntas:
-            raise ValueError("No se puede publicar: agrega al menos una pregunta.")
-        encuesta.validar_estructura()
-        encuesta.estado = ESTADO_PUBLICADA
-        encuesta.token = TokenGenerator().generar_token()
-        return encuesta.token
+        # Patron State delega la validacion y transicion de publicacion al estado actual
+        return encuesta.publicar(TokenGenerator())
+
+    def cerrar(self, encuesta):
+        # Patron State cambia la encuesta a EstadoCerrada si su estado actual lo permite
+        encuesta.cerrar()
+
+    def reabrir(self, encuesta):
+        # Patron State reabre una encuesta cerrada devolviendola a EstadoPublicada
+        encuesta.reabrir()
 
     def buscar_por_token(self, token):
         for encuesta in self.encuestas:
@@ -37,8 +37,7 @@ class Plataforma:
         return None
 
     def responder(self, encuesta, valores, nombre=None, anonimo=False):
-        if encuesta.estado != ESTADO_PUBLICADA:
-            raise ValueError("La encuesta no está publicada.")
+        encuesta.verificar_puede_responder()
         if len(valores) != len(encuesta.preguntas):
             raise ValueError("Faltan respuestas.")
 
@@ -62,7 +61,7 @@ class Plataforma:
         return self._respuestas.get(encuesta.id, [])
 
     def analizar(self, encuesta, estrategia=None):
-        # Patron Strategy: si se elige una estrategia, el reporte la usa para analizar
+        # Patron Strategy si se elige una estrategia, el reporte la usa para analizar
         reporte = encuesta.reporte or ReporteGeneral()
         if estrategia is not None:
             reporte.estrategia = estrategia

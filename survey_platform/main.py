@@ -1,10 +1,11 @@
 from modelos.encuesta import (
     ESTADO_BORRADOR,
+    ESTADO_CERRADA,
     ESTADO_PUBLICADA,
     PRIVACIDAD_ELIGE,
     PRIVACIDAD_NOMBRE,
 )
-from patrones.analisis_strategy import EstrategiaDistribucion, EstrategiaEstadistica
+from patrones.analisis_strategy import EstrategiaEstadistica, EstrategiaPorParticipante
 from patrones.encuesta_builder import EncuestaBuilder
 from patrones.encuesta_proxy import EncuestaProxy
 from patrones.exportador_adapter import ExportadorCSV, ExportadorJSON
@@ -35,7 +36,7 @@ class MenuConsola:
         # Estrategias de analisis disponibles para el patron Strategy
         self.estrategias = {
             "1": EstrategiaEstadistica,
-            "2": EstrategiaDistribucion,
+            "2": EstrategiaPorParticipante,
         }
         # Mapeo de exportadores disponibles para el patron Adapter
         self.exportadores = {
@@ -50,6 +51,7 @@ class MenuConsola:
             ("Responder encuesta", self.responder_encuesta),
             ("Analizar resultados", self.analizar_resultados),
             ("Cambiar usuario", self.cambiar_usuario),
+            ("Cerrar / Reabrir encuesta", self.gestionar_cierre_encuesta),
         ]
 
     #Ayuda para pedir datos
@@ -349,8 +351,13 @@ class MenuConsola:
     def responder_encuesta(self):
         token = input("Token de la encuesta (el enlace que recibiste): ").strip()
         encuesta = self.plataforma.buscar_por_token(token)
-        if encuesta is None or encuesta.estado != ESTADO_PUBLICADA:
+        if encuesta is None:
             print("  No existe una encuesta publicada con ese token.")
+            return
+        try:
+            encuesta.verificar_puede_responder()
+        except ValueError as error:
+            print("  [State] {}".format(error))
             return
 
         print("\n{}\n{}".format(encuesta.titulo, encuesta.descripcion))
@@ -374,9 +381,19 @@ class MenuConsola:
         print("Respuesta registrada. ¡Gracias por participar!")
 
     def analizar_resultados(self):
-        encuesta = self.elegir_encuesta(ESTADO_PUBLICADA)
-        if encuesta is None:
+        candidatas = [e for e in self.plataforma.encuestas if e.estado_actual.permite_analizar]
+        if not candidatas:
+            print("  No hay encuestas publicadas o cerradas.")
             return
+        for i, e in enumerate(candidatas, 1):
+            print("  {}. {} [{}] ({} secc., {} preg., creador: {})".format(
+                i, e.titulo, e.estado, len(e.secciones), e.contar_preguntas(), e.creador))
+        entrada = input("Elige una encuesta (Enter para cancelar): ").strip()
+        if not entrada or not entrada.isdigit() or not 1 <= int(entrada) <= len(candidatas):
+            if entrada:
+                print("Opción no válida.")
+            return
+        encuesta = candidatas[int(entrada) - 1]
         estrategia = self.elegir_estrategia()
         if estrategia is None:
             return
@@ -389,7 +406,36 @@ class MenuConsola:
         print("\n[Strategy] {} aplicada sobre '{}'.".format(
             type(estrategia).__name__, encuesta.titulo))
         print(reporte)
-        self._exportar_resultados(encuesta, proxy)
+        self._exportar_resultados(encuesta, proxy, estrategia)
+
+    def gestionar_cierre_encuesta(self):
+        # Patron State permite cerrar una encuesta publicada o reabrir una cerrada
+        candidatas = [e for e in self.plataforma.encuestas if e.estado in (ESTADO_PUBLICADA, ESTADO_CERRADA)]
+        if not candidatas:
+            print("  No hay encuestas publicadas o cerradas.")
+            return
+        for i, e in enumerate(candidatas, 1):
+            accion = "Cerrar" if e.estado == ESTADO_PUBLICADA else "Reabrir"
+            print("  {}. {} [{}] -> {} (creador: {})".format(
+                i, e.titulo, e.estado, accion, e.creador))
+        entrada = input("Elige una encuesta (Enter para cancelar): ").strip()
+        if not entrada or not entrada.isdigit() or not 1 <= int(entrada) <= len(candidatas):
+            if entrada:
+                print("Opción no válida.")
+            return
+        encuesta = candidatas[int(entrada) - 1]
+        proxy = self.obtener_proxy(encuesta)
+        try:
+            if encuesta.estado == ESTADO_PUBLICADA:
+                proxy.cerrar()
+                print("[State] Transición aplicada: EstadoPublicada -> EstadoCerrada.")
+            else:
+                proxy.reabrir()
+                print("[State] Transición aplicada: EstadoCerrada -> EstadoPublicada.")
+        except PermissionError as error:
+            print("[Proxy] Acceso denegado: {}".format(error))
+        except ValueError as error:
+            print("[State] {}".format(error))
 
     def elegir_estrategia(self):
         # Patron Strategy: el usuario elige en tiempo de ejecucion como analizar los resultados
@@ -404,8 +450,10 @@ class MenuConsola:
                 return self.estrategias[opcion]()
             print("  Opción no válida.")
 
-    def _exportar_resultados(self, encuesta, proxy):
+    def _exportar_resultados(self, encuesta, proxy, estrategia=None):
         # Ofrece exportar el reporte en formato CSV o JSON mediante Adapter
+        from modelos.reporte import ReporteGeneral
+
         while True:
             print("\n¿Deseas exportar este reporte? (Enter para volver al menú)")
             for clave, (nombre, _) in self.exportadores.items():
@@ -417,7 +465,8 @@ class MenuConsola:
                 print("  Opción no válida.")
                 continue
             nombre, clase_exportador = self.exportadores[opcion]
-            exportador = clase_exportador(encuesta.reporte)
+            reporte = ReporteGeneral(estrategia) if estrategia is not None else encuesta.reporte
+            exportador = clase_exportador(reporte)
             try:
                 contenido = proxy.exportar_reporte(exportador)
             except PermissionError as error:

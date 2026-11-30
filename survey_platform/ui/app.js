@@ -374,6 +374,16 @@ async function crearEncuesta() {
     mostrarAlerta("alerta-crear", res.mensaje, "ok");
 }
 
+function clasePillEstado(estado) {
+    if (estado === "Publicada") {
+        return "publicada";
+    }
+    if (estado === "Cerrada") {
+        return "cerrada";
+    }
+    return "borrador";
+}
+
 function renderizarListaEncuestas() {
     const contenedor = document.getElementById("lista-encuestas");
     if (!contenedor) {
@@ -386,7 +396,7 @@ function renderizarListaEncuestas() {
     contenedor.innerHTML = estadoApp.encuestas
         .map((enc) => {
             const seleccionada = enc.id === encuestaSeleccionadaId ? "selected" : "";
-            const claseEstado = enc.estado === "Publicada" ? "publicada" : "borrador";
+            const claseEstado = clasePillEstado(enc.estado);
             return `
                 <div class="survey-item ${seleccionada}" onclick="seleccionarEncuesta('${escaparHtml(enc.id)}')">
                     <div class="survey-item-title">${escaparHtml(enc.titulo)}</div>
@@ -543,8 +553,8 @@ function renderizarDetalleEncuesta() {
 
     // Si pertenece a otro usuario, Proxy impide ver sus preguntas internas
     if (!enc.es_creador) {
-        const botonDuplicarPublicada = enc.estado === "Publicada"
-            ? `<button class="gel-btn aqua" onclick="duplicarEncuesta('${escaparHtml(enc.id)}')">Duplicar encuesta publicada para '${escaparHtml(estadoApp.usuario_actual)}'</button>`
+        const botonDuplicarPublicada = enc.puede_duplicar
+            ? `<button class="gel-btn aqua" onclick="duplicarEncuesta('${escaparHtml(enc.id)}')">Duplicar encuesta para '${escaparHtml(estadoApp.usuario_actual)}'</button>`
             : `<span style="font-size: 12px; color: var(--text-muted);">Esta encuesta sigue en Borrador; solo '${escaparHtml(enc.creador)}' puede duplicarla mientras la está creando.</span>`;
 
         contenedor.innerHTML = `
@@ -552,7 +562,7 @@ function renderizarDetalleEncuesta() {
                 <div class="proxy-lock-badge">&#128274;</div>
                 <h3 style="font-size: 17px; color: var(--aqua-deep); margin-bottom: 6px;">${escaparHtml(enc.titulo)}</h3>
                 <div class="survey-item-meta" style="justify-content: center; margin-bottom: 12px;">
-                    <span class="pill ${enc.estado === "Publicada" ? "publicada" : "borrador"}">${escaparHtml(enc.estado)}</span>
+                    <span class="pill ${clasePillEstado(enc.estado)}">${escaparHtml(enc.estado)}</span>
                     <span>Creador propietario: <strong>${escaparHtml(enc.creador)}</strong></span>
                 </div>
                 <div class="aero-alert visible error" style="justify-content: center; margin-bottom: 16px;">
@@ -591,18 +601,25 @@ function renderizarDetalleEncuesta() {
         : '<div class="empty-state">Sin secciones ni preguntas todavía.</div>';
 
     const bloqueToken = enc.token
-        ? `
-            <div class="token-banner">
-                <div class="token-code-box">
-                    <span>Token único de acceso:</span>
-                    <span class="token-selectable" id="texto-token-${escaparHtml(enc.id)}">${escaparHtml(enc.token)}</span>
+        ? enc.estado === "Cerrada"
+            ? `
+                <div class="aero-alert visible error" style="margin-top: 0; margin-bottom: 14px; justify-content: space-between; flex-wrap: wrap;">
+                    <span>Encuesta cerrada (token: <strong class="token-selectable">${escaparHtml(enc.token)}</strong>). No recibe respuestas hasta volver a abrirla.</span>
+                    <button class="gel-btn primary compact" onclick="reabrirEncuesta('${escaparHtml(enc.id)}')">Reabrir ahora</button>
                 </div>
-                <div style="display: flex; gap: 8px;">
-                    <button class="gel-btn secondary compact" id="btn-copiar-token" onclick="copiarTokenEncuesta('${escaparHtml(enc.token)}')">&#128203; Copiar token</button>
-                    <button class="gel-btn aqua compact" onclick="irAResponderConToken('${escaparHtml(enc.token)}')">Responder ahora</button>
+            `
+            : `
+                <div class="token-banner">
+                    <div class="token-code-box">
+                        <span>Token único de acceso:</span>
+                        <span class="token-selectable" id="texto-token-${escaparHtml(enc.id)}">${escaparHtml(enc.token)}</span>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="gel-btn secondary compact" id="btn-copiar-token" onclick="copiarTokenEncuesta('${escaparHtml(enc.token)}')">&#128203; Copiar token</button>
+                        <button class="gel-btn aqua compact" onclick="irAResponderConToken('${escaparHtml(enc.token)}')">Responder ahora</button>
+                    </div>
                 </div>
-            </div>
-        `
+            `
         : "";
 
     const bloqueRenombrar = modoRenombrar && enc.estado === "Borrador"
@@ -706,7 +723,7 @@ function renderizarDetalleEncuesta() {
                     ${bloqueRenombrar}
                     <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 3px;">${escaparHtml(enc.descripcion || "Sin descripción")}</p>
                     <div class="survey-item-meta" style="margin-top: 7px;">
-                        <span class="pill ${enc.estado === "Publicada" ? "publicada" : "borrador"}">${escaparHtml(enc.estado)}</span>
+                        <span class="pill ${clasePillEstado(enc.estado)}">${escaparHtml(enc.estado)}</span>
                         <span>ID: ${escaparHtml(enc.id)}</span>
                         <span>Creador: <strong>${escaparHtml(enc.creador)}</strong></span>
                         <span>Privacidad: ${escaparHtml(enc.privacidad_etiqueta)}</span>
@@ -716,6 +733,8 @@ function renderizarDetalleEncuesta() {
                 <div class="actions-bar" style="margin-top: 0;">
                     <button class="gel-btn secondary compact" onclick="duplicarEncuesta('${escaparHtml(enc.id)}')">Duplicar</button>
                     ${enc.estado === "Borrador" ? `<button class="gel-btn aqua compact" onclick="publicarEncuesta('${escaparHtml(enc.id)}')">Publicar</button>` : ""}
+                    ${enc.estado === "Publicada" ? `<button class="gel-btn danger compact" onclick="cerrarEncuesta('${escaparHtml(enc.id)}')">Cerrar encuesta</button>` : ""}
+                    ${enc.estado === "Cerrada" ? `<button class="gel-btn primary compact" onclick="reabrirEncuesta('${escaparHtml(enc.id)}')">Reabrir encuesta</button>` : ""}
                 </div>
             </div>
             <div id="alerta-cabecera-encuesta" class="aero-alert" style="margin-bottom: 12px;"></div>
@@ -910,6 +929,18 @@ async function publicarEncuesta(encuestaId) {
     mostrarAlerta("alerta-cabecera-encuesta", res.mensaje, res.ok ? "ok" : "error");
 }
 
+async function cerrarEncuesta(encuestaId) {
+    const res = await window.pywebview.api.cerrar_encuesta(encuestaId);
+    aplicarEstado(res.estado, false);
+    mostrarAlerta("alerta-cabecera-encuesta", res.mensaje, res.ok ? "ok" : "error");
+}
+
+async function reabrirEncuesta(encuestaId) {
+    const res = await window.pywebview.api.reabrir_encuesta(encuestaId);
+    aplicarEstado(res.estado, false);
+    mostrarAlerta("alerta-cabecera-encuesta", res.mensaje, res.ok ? "ok" : "error");
+}
+
 async function copiarTokenEncuesta(token) {
     const ok = await copiarTextoPortapapeles(token);
     const btn = document.getElementById("btn-copiar-token");
@@ -955,6 +986,9 @@ async function cargarEncuestaPorToken() {
     const res = await window.pywebview.api.buscar_por_token(token);
     const cont = document.getElementById("formulario-responder-contenedor");
     if (!res.ok) {
+        if (res.estado) {
+            aplicarEstado(res.estado, false);
+        }
         encuestaRespondiendo = null;
         respuestasSeleccionadas = {};
         cont.innerHTML = "";
@@ -1224,24 +1258,27 @@ function renderizarSelectorResultados() {
         return;
     }
     const valorPrevio = select.value;
-    const publicadas = estadoApp.encuestas.filter((e) => e.estado === "Publicada");
-    if (!publicadas.length) {
-        select.innerHTML = '<option value="">Sin encuestas publicadas</option>';
+    const analizables = estadoApp.encuestas.filter((e) => e.permite_analizar);
+    if (!analizables.length) {
+        select.innerHTML = '<option value="">Sin encuestas publicadas o cerradas</option>';
         return;
     }
-    select.innerHTML = publicadas
-        .map((e) => `<option value="${escaparHtml(e.id)}">${escaparHtml(e.titulo)} (${e.total_respuestas} resp. | Creador: ${escaparHtml(e.creador)})</option>`)
+    select.innerHTML = analizables
+        .map((e) => `<option value="${escaparHtml(e.id)}">${escaparHtml(e.titulo)} [${escaparHtml(e.estado)}] (${e.total_respuestas} resp. | Creador: ${escaparHtml(e.creador)})</option>`)
         .join("");
-    if (publicadas.some((e) => e.id === valorPrevio)) {
+    if (analizables.some((e) => e.id === valorPrevio)) {
         select.value = valorPrevio;
     }
 }
 
+function limpiarExportaciones() {
+    ordenExportaciones = [];
+    datosExportaciones = {};
+    renderizarEscenarioExportaciones();
+}
+
 function alCambiarEncuestaResultados() {
-    const actual = document.getElementById("select-encuesta-resultados").value;
-    if (encuestaResultadosActiva && actual !== encuestaResultadosActiva) {
-        limpiarPanelesResultados();
-    }
+    limpiarPanelesResultados();
 }
 
 // Patron Strategy: estrategia de analisis elegida en el selector de Resultados
@@ -1250,8 +1287,10 @@ function estrategiaSeleccionada() {
     return select ? select.value : "estadistica";
 }
 
-// Al cambiar de estrategia se vuelve a analizar si ya habia un reporte abierto
+// Al cambiar de estrategia se limpian exportaciones previas y se refresca el reporte si ya estaba visible
 function alCambiarEstrategia() {
+    limpiarExportaciones();
+    mostrarAlerta("alerta-resultados", "", "");
     if (encuestaResultadosActiva) {
         cargarResultados();
     }
@@ -1273,9 +1312,7 @@ async function cargarResultados() {
         return;
     }
     if (encuestaResultadosActiva !== encuestaId) {
-        ordenExportaciones = [];
-        datosExportaciones = {};
-        renderizarEscenarioExportaciones();
+        limpiarExportaciones();
     }
     encuestaResultadosActiva = encuestaId;
     mostrarAlerta("alerta-resultados", "", "");
@@ -1295,6 +1332,48 @@ function renderizarReporteVisual(datos) {
         return;
     }
 
+    const resultado = datos.resultado_estrategia || {};
+    if (datos.estrategia === "por_participante" && Array.isArray(resultado.participantes)) {
+        const tarjetasParticipantes = resultado.participantes
+            .map((item) => {
+                const clasePill = item.es_anonimo ? "borrador" : "publicada";
+                const filas = item.respuestas
+                    .map((r) => `
+                        <div class="tree-question">
+                            <div><strong>P${r.numero}.</strong> ${escaparHtml(r.enunciado)} <span style="font-size: 11px; color: var(--text-muted);">[${escaparHtml(r.tipo)}]</span></div>
+                            <div class="tree-question-sub" style="margin-top: 5px; font-weight: 700; color: ${r.omitida ? "var(--text-muted)" : "var(--aqua-deep)"};">
+                                Respuesta: ${escaparHtml(r.texto)}
+                            </div>
+                        </div>
+                    `)
+                    .join("");
+                return `
+                    <div class="glass-card">
+                        <div class="card-gloss-title" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                            <span>Participante #${item.numero}: ${escaparHtml(item.participante)}</span>
+                            <span style="display: inline-flex; align-items: center; gap: 8px;">
+                                <span class="pill ${clasePill}">${item.es_anonimo ? "Anónimo" : "Con nombre"}</span>
+                                <span style="font-size: 11px; font-weight: 600; color: var(--text-muted);">${escaparHtml(item.fecha_hora)}</span>
+                            </span>
+                        </div>
+                        ${filas}
+                    </div>
+                `;
+            })
+            .join("");
+
+        panel.innerHTML = `
+            <div class="glass-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <h3 style="font-size: 16.5px; font-weight: 800; color: var(--aqua-deep);">${escaparHtml(datos.titulo)}</h3>
+                    <span class="pill publicada">Resultados por participante: ${datos.total_participantes}</span>
+                </div>
+            </div>
+            ${tarjetasParticipantes}
+        `;
+        return;
+    }
+
     const preguntasHtml = datos.preguntas
         .map((p) => {
             let cuerpo = "";
@@ -1310,22 +1389,21 @@ function renderizarReporteVisual(datos) {
                     .join("");
             } else if (p.analisis === "escala") {
                 const est = p.estadisticas;
-                const resultado = p.resultado_estrategia;
                 if (est.media === null) {
                     cuerpo = '<p style="font-size: 12.5px; color: var(--text-muted);">Sin respuestas registradas.</p>';
-                } else if (resultado && resultado.tipo === "distribucion") {
-                    cuerpo = resultado.frecuencias
-                        .map((f) => `
-                        <div class="bar-row">
-                            <span>${f.valor}</span>
-                            <div class="bar-track"><div class="bar-fill" style="width: ${f.porcentaje}%;"></div></div>
-                            <span style="text-align: right; font-weight: 800; color: var(--aqua-deep);">${f.cantidad} (${f.porcentaje}%)</span>
-                        </div>
-                    `)
-                        .join("");
                 } else {
+                    const barrasEscala = (p.frecuencias || [])
+                        .map((f) => `
+                            <div class="bar-row">
+                                <span>Puntuación ${f.valor}</span>
+                                <div class="bar-track"><div class="bar-fill" style="width: ${f.porcentaje}%;"></div></div>
+                                <span style="text-align: right; font-weight: 800; color: var(--aqua-deep);">${f.cantidad} (${f.porcentaje}%)</span>
+                            </div>
+                        `)
+                        .join("");
                     cuerpo = `
-                        <div class="stats-strip">
+                        ${barrasEscala}
+                        <div class="stats-strip" style="margin-top: 12px;">
                             <div class="stat-tile"><strong>${est.media}</strong><span>Media</span></div>
                             <div class="stat-tile"><strong>${est.mediana}</strong><span>Mediana</span></div>
                             <div class="stat-tile"><strong>${escaparHtml(est.moda.join(", "))}</strong><span>Moda</span></div>
@@ -1362,7 +1440,7 @@ function renderizarReporteVisual(datos) {
     `;
 }
 
-// Exporta CSV o JSON mostrando 1 ventana centrada o compactando la primera a la izquierda y abriendo la segunda a la derecha
+// Exporta CSV o JSON segun la estrategia activa sin forzar el analisis visual previo
 async function exportarResultados(formato) {
     const encuestaId = document.getElementById("select-encuesta-resultados").value;
     if (!encuestaId) {
@@ -1370,23 +1448,8 @@ async function exportarResultados(formato) {
         return;
     }
 
-    // Si aun no habia cargado el reporte visual de esta encuesta, lo sincroniza primero
-    if (encuestaResultadosActiva !== encuestaId) {
-        const resAna = await window.pywebview.api.analizar_encuesta(encuestaId, estrategiaSeleccionada());
-        if (!resAna.ok) {
-            aplicarEstado(resAna.estado, false);
-            limpiarPanelesResultados();
-            mostrarAlerta("alerta-resultados", resAna.mensaje, "error");
-            return;
-        }
-        encuestaResultadosActiva = encuestaId;
-        ordenExportaciones = [];
-        datosExportaciones = {};
-        renderizarReporteVisual(resAna.datos);
-        document.getElementById("barra-exportar-inferior").classList.remove("hidden");
-    }
-
-    const res = await window.pywebview.api.exportar_reporte(encuestaId, formato);
+    const estrategia = estrategiaSeleccionada();
+    const res = await window.pywebview.api.exportar_reporte(encuestaId, formato, estrategia);
     aplicarEstado(res.estado, false);
     if (!res.ok) {
         mostrarAlerta("alerta-resultados", res.mensaje, "error");
@@ -1397,6 +1460,7 @@ async function exportarResultados(formato) {
     const clave = res.clave;
     datosExportaciones[clave] = {
         formato: res.formato,
+        estrategiaNombre: res.estrategia_nombre || "",
         contenido: res.contenido,
     };
     if (!ordenExportaciones.includes(clave)) {
@@ -1425,10 +1489,11 @@ function renderizarEscenarioExportaciones() {
     stage.innerHTML = ordenExportaciones
         .map((clave) => {
             const item = datosExportaciones[clave];
+            const sufijo = item.estrategiaNombre ? ` · ${item.estrategiaNombre}` : "";
             return `
                 <div class="aero-export-window" id="ventana-export-${escaparHtml(clave)}">
                     <div class="aero-export-titlebar">
-                        <span class="aero-export-title">Salida exportada (${escaparHtml(item.formato)})</span>
+                        <span class="aero-export-title">Salida ${escaparHtml(item.formato)}${escaparHtml(sufijo)}</span>
                         <button class="gel-btn secondary compact" id="btn-copy-${escaparHtml(clave)}" onclick="copiarSalidaFormato('${escaparHtml(clave)}')">&#128203; Copiar ${escaparHtml(item.formato)}</button>
                     </div>
                     <pre class="aero-export-body">${escaparHtml(item.contenido)}</pre>
