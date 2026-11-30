@@ -22,10 +22,15 @@ class ExportadorReporte(ABC):
 
 
 class ExportadorCSV(ExportadorReporte):
-    # Adaptador que convierte los datos del reporte a formato CSV
+    # Adaptador que convierte los datos del reporte a formato CSV segun la estrategia activa
 
     def exportar(self, encuesta, respuestas):
         datos = self._obtener_datos(encuesta, respuestas)
+        if datos.get("estrategia") == "por_participante":
+            return self._exportar_por_participante(datos)
+        return self._exportar_estadistico(datos)
+
+    def _exportar_estadistico(self, datos):
         buffer = io.StringIO()
         escritor = csv.writer(buffer, lineterminator="\n")
         escritor.writerow([
@@ -84,10 +89,74 @@ class ExportadorCSV(ExportadorReporte):
 
         return buffer.getvalue().rstrip("\n")
 
+    def _exportar_por_participante(self, datos):
+        buffer = io.StringIO()
+        escritor = csv.writer(buffer, lineterminator="\n")
+        escritor.writerow([
+            "encuesta",
+            "total_participantes",
+            "participante_numero",
+            "participante",
+            "fecha_hora",
+            "numero_pregunta",
+            "pregunta",
+            "tipo",
+            "respuesta",
+        ])
+
+        if datos["total_participantes"] == 0:
+            escritor.writerow([
+                datos["titulo"],
+                0,
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "Sin respuestas",
+            ])
+            return buffer.getvalue().rstrip("\n")
+
+        participantes = datos.get("resultado_estrategia", {}).get("participantes", [])
+        for item in participantes:
+            for resp in item["respuestas"]:
+                escritor.writerow([
+                    datos["titulo"],
+                    datos["total_participantes"],
+                    item["numero"],
+                    item["participante"],
+                    item["fecha_hora"],
+                    resp["numero"],
+                    resp["enunciado"],
+                    resp["tipo"],
+                    resp["texto"],
+                ])
+
+        return buffer.getvalue().rstrip("\n")
+
 
 class ExportadorJSON(ExportadorReporte):
-    # Adaptador que convierte los datos del reporte a formato JSON
+    # Adaptador que convierte los datos del reporte a formato JSON segun la estrategia activa
 
     def exportar(self, encuesta, respuestas):
         datos = self._obtener_datos(encuesta, respuestas)
-        return json.dumps(datos, indent=2, ensure_ascii=False)
+        if datos.get("estrategia") == "por_participante":
+            salida = {
+                "encuesta_id": datos["encuesta_id"],
+                "titulo": datos["titulo"],
+                "reporte": datos["reporte"],
+                "estrategia": datos["estrategia"],
+                "total_participantes": datos["total_participantes"],
+                "participantes": datos.get("resultado_estrategia", {}).get("participantes", []),
+            }
+        else:
+            salida = {
+                "encuesta_id": datos["encuesta_id"],
+                "titulo": datos["titulo"],
+                "reporte": datos["reporte"],
+                "estrategia": datos["estrategia"],
+                "total_participantes": datos["total_participantes"],
+                "preguntas": datos["preguntas"],
+            }
+        return json.dumps(salida, indent=2, ensure_ascii=False)
